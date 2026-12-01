@@ -2,631 +2,1587 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Einfacher Meditations-Timer mit Zeitblöcken, Signalton und Sprachansage.">
+<meta name="theme-color" content="#0b0f14">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meditations-Timer">
 <title>Meditations-Timer</title>
-<style>
-  :root{--bg:#0b0f14;--card:#151b23;--line:#263240;--fg:#f3f1ea;--muted:#b9c0c8;--accent:#e8c170;--accent2:#7fb8a4;--danger:#e07a6a}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px}
-  body{min-height:100vh;display:flex;flex-direction:column}
-  .screen{display:none;flex:1;flex-direction:column;padding:20px 18px 28px;max-width:640px;width:100%;margin:0 auto}
-  .screen.active{display:flex}
-  header{display:flex;justify-content:space-between;align-items:center;gap:12px}
-  h1{font-size:20px;font-weight:600;margin:0;color:var(--muted);letter-spacing:.02em}
-  .step{color:var(--muted);font-size:17px}
-  .main{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;padding:16px 0}
-  #phaseName{font-size:34px;font-weight:700;color:var(--accent);margin:0;line-height:1.2}
-  #countdown{font-size:min(30vw,150px);font-weight:300;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.02em}
-  #hint{font-size:22px;line-height:1.45;color:var(--fg);max-width:30em;min-height:3em}
-  #hint.sentence{font-size:26px;font-style:italic;color:#fff}
-  #next{color:var(--muted);font-size:17px;min-height:1.3em}
-  .bar{width:100%;height:12px;background:var(--line);border-radius:6px;overflow:hidden}
-  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:6px}
-  .times{display:flex;justify-content:space-between;color:var(--muted);font-size:16px;margin-top:6px;font-variant-numeric:tabular-nums}
-  .controls{display:flex;gap:12px;margin-top:18px}
-  button{font:inherit;border:0;border-radius:14px;padding:16px 18px;cursor:pointer;color:var(--fg);background:var(--card);border:1px solid var(--line)}
-  button:active{transform:scale(.98)}
-  .primary{flex:2;background:var(--accent);color:#1a1405;border:0;font-weight:700;font-size:22px}
-  .secondary{flex:1}
-  .vol{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--muted)}
-  .vol input{flex:1}
-  input[type=range]{accent-color:var(--accent);height:32px}
-  .link{background:none;border:1px solid var(--line);padding:10px 14px;font-size:16px;color:var(--muted)}
-  .done{font-size:24px;line-height:1.5;color:#fff}
-  /* Editor */
-  .list{display:flex;flex-direction:column;gap:14px;margin:16px 0}
-  .ph{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
-  .row{display:flex;gap:10px;align-items:center}
-  .ph label{font-size:14px;color:var(--muted)}
-  .ph input[type=text],.ph textarea{width:100%;font:inherit;color:var(--fg);background:#0e1319;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .ph textarea{resize:vertical;min-height:52px;font-size:16px}
-  .ph input.min{width:76px;flex:0 0 76px;text-align:center}
-  .ph input.name{flex:1;min-width:0;width:auto;font-weight:600}
-  .ph .bad{border-color:var(--danger)}
-  .chk{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--fg)}
-  .chk input{width:24px;height:24px;accent-color:var(--accent)}
-  .tools{display:flex;gap:8px}
-  .tools button{padding:10px 14px;font-size:16px}
-  .tools .del{margin-left:auto;color:var(--danger)}
-  .total{color:var(--muted);text-align:center;margin-bottom:6px}
-  .edbtns{display:flex;flex-direction:column;gap:12px}
-  /* Meine Meditationen */
-  .cur{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-  .cur .lbl{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-  .cur .nm{font-size:18px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
-  .cur .mod{font-size:14px;color:var(--muted);font-weight:400}
-  .cur{flex-direction:column;align-items:stretch}
-  .cur .top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-  .cur .top>div{min-width:0}
-  .cur button{flex:0 0 auto;padding:10px 14px;font-size:16px}
-  .pick{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-  .pick select{flex:1;min-width:0;font:inherit;font-size:17px;color:var(--fg);background:#0e1319;border:1px solid var(--line);border-radius:10px;padding:12px 10px;-webkit-appearance:menulist;appearance:auto;width:100%}
-  .cur .pick .use{background:var(--accent2);color:#08140f;border:0;font-weight:700;font-size:19px;padding:14px 16px}
-  .pickhint{font-size:14px;color:var(--muted)}
-  .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%) translateY(-20px);white-space:nowrap;background:var(--accent2);color:#08140f;font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;overflow:hidden;text-overflow:ellipsis;text-align:center;z-index:10}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  .pr .tools .use{background:var(--accent);color:#1a1405;border:0;font-weight:700}
-  button:disabled{opacity:.4;cursor:default}
-  button:disabled:active{transform:none}
-  .savebox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;margin-top:16px}
-  .savebox label{font-size:14px;color:var(--muted)}
-  .savebox input{width:100%;font:inherit;color:var(--fg);background:#0e1319;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .savebox .primary{font-size:19px;padding:14px}
-  .pr{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
-  .pr.sel{border-color:var(--accent)}
-  .pr .load{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#0e1319;padding:12px 14px}
-  .pr .load b{font-size:19px;color:var(--fg)}
-  .pr.sel .load b{color:var(--accent)}
-  .pr .load span{font-size:15px;color:var(--muted)}
-  .pr .tools{flex-wrap:wrap}
-  .note{color:var(--muted);font-size:15px;text-align:center;margin:8px 0}
-  .warn{color:var(--accent);font-size:15px;text-align:center;margin:8px 0}
-  /* Umschalter Timer | Stoppuhr */
-  .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:16px}
-  .seg button{flex:1;border:0;background:none;padding:10px 12px;font-size:17px;color:var(--muted);border-radius:10px}
-  .seg button.on{background:var(--line);color:var(--fg);font-weight:600}
-  .seg button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent2);margin-left:8px;vertical-align:middle;visibility:hidden}
-  .seg button .dot.live{visibility:visible}
-  /* Stoppuhr */
-  #swTime{font-size:min(24vw,130px);font-weight:300;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.02em}
-  #swTime .t{font-size:.45em;color:var(--muted)}
-  #swState{color:var(--muted);font-size:17px;min-height:1.3em}
-  #stopwatch .controls{gap:10px}
-  #stopwatch .controls button{flex:1;min-width:0;padding:16px 6px;font-size:16px}
-  #stopwatch .controls .primary{font-size:21px}
-  #stopwatch .controls #swReset{flex:1.2}
-  .laps{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
-  .laps li{display:flex;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:17px;font-variant-numeric:tabular-nums}
-  .laps li span:first-child{color:var(--muted)}
-  .laps li b{font-weight:600}
-</style>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f1c1a">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
-var __wl=null;function __wake(){try{if(navigator.wakeLock&&document.visibilityState==="visible"){navigator.wakeLock.request("screen").then(function(l){__wl=l;}).catch(function(){});}}catch(e){}}
-document.addEventListener("click",__wake,{once:false});document.addEventListener("visibilitychange",__wake);</script>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --card: #151b23;
+    --ink: #0e1319;
+    --line: #263240;
+    --fg: #f3f1ea;
+    --muted: #b9c0c8;
+    --accent: #e8c170;
+    --accent2: #7fb8a4;
+    --danger: #e07a6a;
+    --on-accent: #1a1405;
+    --on-accent2: #08140f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 18px;
+  }
+  body { min-height: 100vh; min-height: 100dvh; overscroll-behavior-y: contain; }
+  button, input { font: inherit; color: inherit; }
+  button {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    cursor: pointer;
+    color: var(--fg);
+  }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.38; cursor: default; }
+  button:disabled:active { transform: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .screen { display: none; width: 100%; max-width: 560px; margin: 0 auto; }
+  .screen.active {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left));
+  }
+  .topbar, .runhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .runhead h1 { font-size: 16px; color: var(--muted); font-weight: 600; }
+  .total { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 16px; }
+  .total b { color: var(--fg); font-weight: 600; }
+  .panel {
+    margin-top: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .lbl { font-size: 13px; color: var(--muted); }
+  .namerow { display: flex; gap: 8px; }
+  .namerow input, .cue {
+    font-size: 17px;
+    color: var(--fg);
+    background: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 48px;
+    width: 100%;
+  }
+  .namerow input { flex: 1; min-width: 0; }
+  .namerow button {
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 0 14px;
+    font-weight: 700;
+    background: var(--accent2);
+    color: var(--on-accent2);
+    border: 0;
+  }
+  .note { margin: 0; color: var(--muted); font-size: 14px; }
+  .note strong { color: var(--accent); font-weight: 600; }
+  .setups {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow: auto;
+  }
+  .setup { display: flex; gap: 8px; align-items: stretch; }
+  .setup .load {
+    flex: 1;
+    text-align: left;
+    padding: 10px 12px;
+    background: var(--ink);
+    border-radius: 12px;
+    min-width: 0;
+    min-height: 52px;
+  }
+  .setup .load b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .setup .load span { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; font-weight: 400; }
+  .setup.active .load { border-color: var(--accent); }
+  .setup.active .load b { color: var(--accent); }
+  .trash {
+    flex: 0 0 auto;
+    padding: 0 12px;
+    color: var(--danger);
+    background: transparent;
+    min-height: 48px;
+  }
+  .sectionhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 20px 0 0; }
+  .sectionhead h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 15px; }
+  .hintline { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
+  .list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 12px; }
+  .block {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 8px;
+    transition: transform 0.16s ease;
+  }
+  .block.dragging {
+    transition: none;
+    z-index: 5;
+    position: relative;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    background: #1b2430;
+  }
+  .top { display: flex; align-items: center; gap: 6px; }
+  .handle {
+    touch-action: none;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 48px;
+    flex: 0 0 44px;
+    border-radius: 12px;
+    background: var(--ink);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    user-select: none;
+  }
+  .handle svg { display: block; pointer-events: none; }
+  body.is-dragging, body.is-dragging * { user-select: none !important; }
+  body.is-dragging { cursor: grabbing; }
+  body.is-dragging .handle { cursor: grabbing; }
+  .time { display: flex; align-items: center; justify-content: center; gap: 4px; flex: 1; min-width: 0; }
+  .step {
+    width: 42px;
+    height: 48px;
+    flex: 0 0 42px;
+    font-size: 24px;
+    line-height: 1;
+    padding: 0;
+    background: var(--ink);
+  }
+  .num { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .num input {
+    width: 52px;
+    text-align: center;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    padding: 6px 0;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--ink);
+    color: var(--fg);
+    min-height: 40px;
+  }
+  .num span { font-size: 10px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+  .del {
+    width: 42px;
+    height: 48px;
+    flex: 0 0 42px;
+    padding: 0;
+    color: var(--danger);
+    background: transparent;
+    font-size: 18px;
+  }
+  .cue { margin-top: 8px; }
+  .nudge { display: flex; gap: 2px; margin-top: 2px; }
+  .nudge button {
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: 14px;
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+  .add {
+    width: 100%;
+    min-height: 54px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    background: transparent;
+    border: 1.5px dashed var(--accent);
+    border-radius: 16px;
+  }
+  .audio { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: stretch; }
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 150px;
+    min-height: 48px;
+    padding: 8px 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .switch input { width: 22px; height: 22px; accent-color: var(--accent2); }
+  .ghost { min-height: 48px; padding: 0 16px; }
+  .startbar {
+    margin-top: 14px;
+    padding-bottom: 4px;
+  }
+  .primary {
+    width: 100%;
+    min-height: 58px;
+    border: 0;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .textbtn {
+    width: 100%;
+    margin-top: 2px;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    min-height: 44px;
+  }
+  .link { background: transparent; color: var(--muted); min-height: 44px; padding: 8px 12px; }
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    padding: 18px 6px 12px;
+  }
+  .kicker { margin: 14px 0 0; text-align: center; color: var(--muted); font-size: 16px; }
+  #cueLabel {
+    margin: 0;
+    max-width: 18em;
+    font-size: clamp(28px, 8vw, 44px);
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+  #clock {
+    font-size: clamp(76px, 28vw, 148px);
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+  #remain { margin: 0; color: var(--muted); font-size: 17px; font-variant-numeric: tabular-nums; }
+  .barwrap { width: 100%; height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  #bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+  .upcoming { margin: 14px 0 0; text-align: center; color: var(--muted); min-height: 1.4em; font-size: 17px; }
+  .transport {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .transport button { min-height: 56px; padding: 10px 6px; font-size: 16px; }
+  .transport .primary { width: auto; font-size: 20px; }
+  #run { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .toast {
+    position: fixed;
+    left: 50%;
+    top: calc(112px + env(safe-area-inset-top));
+    transform: translateX(-50%) translateY(-8px);
+    background: var(--accent2);
+    color: var(--on-accent2);
+    font-weight: 650;
+    padding: 12px 16px;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    max-width: min(92vw, 420px);
+    text-align: center;
+    z-index: 30;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .block { transition: none; }
+    .toast { transition: none; }
+  }
+</style>
 </head>
 <body>
-
-<section id="timer" class="screen active">
-  <div class="seg" role="tablist">
-    <button role="tab" class="segTimer on">Timer<span class="dot"></span></button>
-    <button role="tab" class="segSw">Stoppuhr<span class="dot"></span></button>
-  </div>
-  <header>
+<section id="setup" class="screen active">
+  <header class="topbar">
     <h1>Meditations-Timer</h1>
-    <button class="link" id="editBtn">Ablauf bearbeiten</button>
+    <p class="total"><span>Gesamt</span> <b id="totalLabel">13:00</b></p>
   </header>
-  <div class="main">
-    <div class="step" id="step"></div>
-    <h2 id="phaseName"></h2>
-    <div id="countdown">0:00</div>
-    <div id="hint"></div>
-    <div id="next"></div>
+  <p class="note" id="sessionNote" hidden></p>
+  <div class="startbar">
+    <button type="button" class="primary" id="startBtn">Start</button>
+    <button type="button" class="textbtn" id="setupReset" hidden>Zurücksetzen</button>
   </div>
-  <div class="bar"><div id="bar"></div></div>
-  <div class="times"><span id="elapsed">0:00</span><span id="total">0:00</span></div>
-  <div class="controls">
-    <button class="primary" id="startBtn">Start</button>
-    <button class="secondary" id="resetBtn">Zurücksetzen</button>
-  </div>
-  <div class="cur">
-    <div class="top">
-      <div><div class="lbl">Meditation</div><div class="nm" id="curName"></div></div>
-      <button class="link" id="presetsBtn">Meine Meditationen</button>
+
+  <div class="panel">
+    <label class="lbl" for="setupName">Ablauf speichern</label>
+    <div class="namerow">
+      <input id="setupName" type="text" maxlength="40" placeholder="z. B. Morgen" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <button type="button" id="saveBtn">Speichern</button>
     </div>
-    <div class="pick">
-      <select id="pickSel" aria-label="Meditation auswählen"></select>
-      <button class="use" id="pickBtn">Übernehmen</button>
-    </div>
-    <div class="pickhint" id="pickHint" hidden>Während der Timer läuft, kann die Meditation nicht gewechselt werden.</div>
+    <p class="note" id="dirtyNote" hidden>Ungespeicherte Änderungen</p>
+    <ul class="setups" id="setupList"></ul>
+    <p class="note" id="emptySetups">Noch kein Ablauf gespeichert. Ein Tipp auf den Namen lädt ihn wieder.</p>
   </div>
-  <div class="vol">
-    <span>Lautstärke</span>
-    <input type="range" id="vol" min="0" max="100" step="1" aria-label="Lautstärke">
-    <button class="link" id="testBtn">Ton testen</button>
+
+  <div class="sectionhead">
+    <h2>Blöcke</h2>
+    <span class="count" id="count">5 / 20</span>
   </div>
+  <p class="hintline">Am Griff ziehen. Pfeiltasten oder „Nach oben“ und „Nach unten“ gehen auch.</p>
+  <div class="list" id="list" role="list"></div>
+  <button type="button" class="add" id="addBtn">+ Block hinzufügen</button>
+
+  <div class="audio">
+    <label class="switch"><input type="checkbox" id="chimeOn" checked> Signalton</label>
+    <label class="switch"><input type="checkbox" id="speechOn" checked> Sprachansage</label>
+    <button type="button" class="ghost" id="testBtn">Test</button>
+  </div>
+  <p class="note" id="capNote" hidden></p>
 </section>
 
-<section id="stopwatch" class="screen">
-  <div class="seg" role="tablist">
-    <button role="tab" class="segTimer">Timer<span class="dot"></span></button>
-    <button role="tab" class="segSw on">Stoppuhr<span class="dot"></span></button>
-  </div>
-  <header>
-    <h1>Stoppuhr</h1>
+<section id="run" class="screen">
+  <header class="runhead">
+    <button type="button" class="link" id="backBtn">Ablauf</button>
+    <h1>Meditations-Timer</h1>
   </header>
-  <div class="main">
-    <div id="swTime">0:00<span class="t">,0</span></div>
-    <div id="swState"></div>
+  <p class="kicker" id="stepLabel">Block 1 von 5</p>
+  <div class="stage">
+    <h2 id="cueLabel">Atmung</h2>
+    <div id="clock" role="timer">3:00</div>
+    <p id="remain">noch 13:00 · 13:00 insgesamt</p>
   </div>
-  <div class="controls">
-    <button class="primary" id="swStart">Start</button>
-    <button class="secondary" id="swLap" disabled>Runde</button>
-    <button class="secondary" id="swReset" disabled>Zurücksetzen</button>
+  <div class="barwrap" id="barWrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Gesamtfortschritt"><div id="bar"></div></div>
+  <p class="upcoming" id="upcoming">Danach: Stille · 5:00</p>
+  <div class="transport">
+    <button type="button" id="prevBtn">Vorheriger</button>
+    <button type="button" class="primary" id="pauseBtn">Pause</button>
+    <button type="button" id="nextBtn">Nächster</button>
   </div>
-  <ul class="laps" id="swLaps"></ul>
-</section>
-
-<section id="editor" class="screen">
-  <header>
-    <h1>Ablauf bearbeiten</h1>
-    <button class="link" id="closeEdit">Fertig</button>
-  </header>
-  <div class="list" id="list"></div>
-  <div class="total" id="edTotal"></div>
-  <div class="edbtns">
-    <button id="addBtn">+ Phase hinzufügen</button>
-    <button id="edSaveBtn">In „Meine Meditationen“ speichern</button>
-    <button id="restoreBtn">Standard wiederherstellen</button>
-    <button class="primary" id="doneBtn">Fertig</button>
-  </div>
-</section>
-
-<section id="presets" class="screen">
-  <header>
-    <h1>Meine Meditationen</h1>
-    <button class="link" id="closePresets">Fertig</button>
-  </header>
-  <div class="warn" id="runNote" hidden>Der Timer läuft. Meditationen kannst du ändern, sobald er zurückgesetzt ist.</div>
-  <div class="savebox">
-    <label for="saveName">Aktuellen Ablauf speichern als</label>
-    <input type="text" id="saveName" maxlength="60" autocomplete="off">
-    <div class="note" id="saveInfo" style="margin:0;text-align:left"></div>
-    <button class="primary" id="saveBtn">Speichern</button>
-  </div>
-  <div class="list" id="plist"></div>
-  <div class="note" id="pempty" hidden>Noch keine Meditation gespeichert.</div>
+  <button type="button" class="textbtn" id="resetBtn">Zurücksetzen</button>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="live" aria-live="polite"></div>
 
 <script>
 (function(){
-  'use strict';
-  var SENTENCES = [
-    "Wie oben, so unten; wie innen, so außen.",
-    "Das All ist Geist; das Universum ist geistig.",
-    "Nichts ruht; alles bewegt sich; alles schwingt.",
-    "Alles fließt aus und ein; alles hat seine Gezeiten.",
-    "Alles ist zweifach; Gegensätze sind ihrem Wesen nach gleich.",
-    "Jede Ursache hat ihre Wirkung; jede Wirkung ihre Ursache.",
-    "Das Geschlecht ist in allem; alles hat sein männliches und weibliches Prinzip."
-  ];
-  var DEFAULTS = [
-    {name:"Ankommen", min:2, hint:"Puls und Atem nach dem Sport einfach wahrnehmen.", sentence:false},
-    {name:"Rhythmischer Atem", min:3, hint:"Vier ein, vier halten, vier aus, vier halten.", sentence:false},
-    {name:"Satz des Tages", min:3, hint:"", sentence:true},
-    {name:"Stille", min:2, hint:"Loslassen. Nur sein.", sentence:false}
-  ];
-  var END_TEXT = "Nimm dir einen Atemzug und halte in einem Satz fest, was du erkannt hast.";
-  var KEY_PH = "mt.phases.v1", KEY_VOL = "mt.volume.v1", KEY_PRE = "mt.presets.v1", KEY_CUR = "mt.current.v1";
-  var SEED_NAME = "Morgen-Meditation";
+  "use strict";
 
-  function clone(o){ return JSON.parse(JSON.stringify(o)); }
-  function dayOfYear(d){ var s = new Date(d.getFullYear(),0,0); return Math.floor((d - s)/86400000); }
-  function sentenceOfDay(){ return SENTENCES[dayOfYear(new Date()) % SENTENCES.length]; }
-  function parseMin(v){ var n = parseFloat(String(v).trim().replace(',', '.')); return (isFinite(n) && n > 0 && n <= 600) ? n : null; }
-  function fmtMin(n){ return String(Math.round(n*100)/100).replace('.', ','); }
-  function fmt(ms){ var s = Math.max(0, Math.ceil(ms/1000)); var m = Math.floor(s/60); s = s%60; return m + ":" + (s<10?"0":"") + s; }
+  var MAX_BLOCKS = 20;
+  var MIN_SEC = 5;
+  var MAX_SEC = 180 * 60;
+  var KEY = "mt.app.v2";
+  var PREV_RESTART_MS = 3000;
 
-  function norm(p){
-    if (!Array.isArray(p) || !p.length) return null;
-    return p.map(function(x){
-      x = x || {};
-      return {name:String(x.name||"Phase"), min:parseMin(x.min)||1, hint:String(x.hint||""), sentence:!!x.sentence};
-    });
-  }
-  function load(){
-    try{ var p = norm(JSON.parse(localStorage.getItem(KEY_PH))); if (p) return p; }catch(e){}
-    return clone(DEFAULTS);
-  }
-  function save(){ try{ localStorage.setItem(KEY_PH, JSON.stringify(phases)); }catch(e){} }
+  var blocks = [];
+  var setups = [];
+  var currentName = "";
+  var currentSetupId = null;
+  var chimeOn = true;
+  var speechOn = true;
+  var persistWarned = false;
 
-  var phases = load();
-
-  // ---------- Gespeicherte Meditationen ----------
-  function same(a, b){ return JSON.stringify(norm(a)) === JSON.stringify(norm(b)); }
-  function newId(){ return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-  function savePresets(){ try{ localStorage.setItem(KEY_PRE, JSON.stringify(presets)); }catch(e){} }
-  function saveCur(){ try{ if (curId) localStorage.setItem(KEY_CUR, curId); else localStorage.removeItem(KEY_CUR); }catch(e){} }
-  var presets = null, curId = null;
-  (function initPresets(){
-    var raw = null;
-    try{ raw = localStorage.getItem(KEY_PRE); }catch(e){}
-    if (raw !== null){
-      try{
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) presets = arr.map(function(x){
-          var ph = norm(x && x.phases); if (!ph) return null;
-          return {id:String(x.id || newId()), name:String(x.name || "Meditation"), phases:ph};
-        }).filter(Boolean);
-      }catch(e){}
-    }
-    if (!presets){
-      // Erster Start mit dieser Version: Standardablauf als Morgen-Meditation anlegen.
-      // Die bisher eingestellten Phasen (mt.phases.v1) bleiben unverändert erhalten.
-      presets = [{id:newId(), name:SEED_NAME, phases:clone(DEFAULTS)}];
-      savePresets();
-      if (same(phases, DEFAULTS)){ curId = presets[0].id; saveCur(); }
-    } else {
-      try{ curId = localStorage.getItem(KEY_CUR); }catch(e){}
-    }
-    if (curId && !findPreset(curId)){ curId = null; saveCur(); }
-  })();
-  function findPreset(id){ for (var i=0;i<presets.length;i++) if (presets[i].id === id) return presets[i]; return null; }
-  function presetMs(p){ return p.phases.reduce(function(a,x){ return a + x.min*60000; }, 0); }
-  function durText(ms){ var s = Math.round(ms/1000), m = Math.floor(s/60); s = s%60; return s ? m + ":" + (s<10?"0":"") + s + " Min." : m + " Min."; }
-  function suggestName(){
-    var used = {}; presets.forEach(function(p){ used[p.name.trim().toLowerCase()] = 1; });
-    for (var n=1;;n++){ if (!used[("meditation " + n)]) return "Meditation " + n; }
-  }
-  function findByName(name){ var k = name.trim().toLowerCase(); for (var i=0;i<presets.length;i++) if (presets[i].name.trim().toLowerCase() === k) return presets[i]; return null; }
-  var volume = (function(){ var v = parseInt(localStorage.getItem(KEY_VOL), 10); return isFinite(v) ? Math.min(100, Math.max(0, v)) : 90; })();
-
-  // ---------- Klang (Klangschale) ----------
-  var ctx = null, master = null;
-  function audio(){
-    if (!ctx){
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-      master = ctx.createGain();
-      master.connect(ctx.destination);
-    }
-    if (ctx.state === "suspended") ctx.resume();
-    master.gain.value = volume/100;
-    return ctx;
-  }
-  // Teiltöne 432 Hz x1, x2.76, x5.4; Summe der Spitzen < 1, damit nichts übersteuert
-  var PARTIALS = [{r:1, a:0.62, d:5.5}, {r:2.76, a:0.24, d:4.0}, {r:5.4, a:0.12, d:2.6}];
-  var bellCount = 0;
-  function bell(delay){
-    bellCount++;
-    var c = audio(); if (!c) return;
-    var t0 = c.currentTime + 0.03 + (delay||0);
-    PARTIALS.forEach(function(p){
-      var o = c.createOscillator(), g = c.createGain();
-      o.type = "sine"; o.frequency.value = 432 * p.r;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(p.a, t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + p.d);
-      o.connect(g); g.connect(master);
-      o.start(t0); o.stop(t0 + p.d + 0.1);
-    });
-  }
-  function bells(n){ for (var i=0;i<n;i++) bell(i*2.6); }
-
-  // ---------- Timer (Wanduhr-basiert) ----------
-  var state = "idle";   // idle | running | paused | done
-  var startWall = 0;    // Date.now() - bereits vergangene Zeit
-  var pausedElapsed = 0;
-  var lastIdx = -1;
-  var tickId = null;
-
-  function durs(){ return phases.map(function(p){ return p.min*60000; }); }
-  function totalMs(){ return durs().reduce(function(a,b){return a+b;},0); }
-  function elapsedMs(){ return state === "running" ? Date.now() - startWall : pausedElapsed; }
-  function locate(el){
-    var d = durs(), acc = 0;
-    for (var i=0;i<d.length;i++){ if (el < acc + d[i]) return {i:i, left: acc + d[i] - el}; acc += d[i]; }
-    return {i:d.length, left:0};
-  }
-
-  var $ = function(id){ return document.getElementById(id); };
-
-  function render(){
-    var el = state === "idle" ? 0 : elapsedMs(), tot = totalMs();
-    if (state === "done") el = tot;
-    var loc = locate(el);
-    $("total").textContent = fmt(tot);
-    $("elapsed").textContent = fmt(Math.min(el, tot));
-    $("bar").style.width = (tot ? Math.min(100, el/tot*100) : 0) + "%";
-    var hint = $("hint");
-    if (state === "done"){
-      $("step").textContent = "Abgeschlossen";
-      $("phaseName").textContent = "Danke 🙏";
-      $("countdown").textContent = "0:00";
-      hint.className = "done"; hint.textContent = END_TEXT;
-      $("next").textContent = "";
-    } else {
-      var p = phases[loc.i] || phases[0];
-      $("step").textContent = "Phase " + (loc.i+1) + " von " + phases.length;
-      $("phaseName").textContent = p.name;
-      $("countdown").textContent = fmt(state === "idle" ? p.min*60000 : loc.left);
-      if (p.sentence){ hint.className = "sentence"; hint.textContent = "„" + sentenceOfDay() + "“" + (p.hint ? " " + p.hint : ""); }
-      else { hint.className = ""; hint.textContent = p.hint; }
-      var n = phases[loc.i+1];
-      $("next").textContent = n ? "Danach: " + n.name + " (" + fmtMin(n.min) + " Min.)" : "Danach: Abschluss";
-    }
- var cp = curId && findPreset(curId), cn = $("curName");
-    if (cp){ cn.textContent = cp.name; if (!same(cp.phases, phases)){ var m = document.createElement("span"); m.className = "mod"; m.textContent = " (geändert)"; cn.appendChild(m); } }
-    else cn.textContent = "Eigener Ablauf";
-    $("presetsBtn").disabled = state === "running";
-    $("pickSel").disabled = $("pickBtn").disabled = state === "running" || !presets.length;
-    $("pickHint").hidden = state !== "running";
-    if (typeof segDots === "function") try{ segDots(); }catch(e){}
-    $("startBtn").textContent = state === "running" ? "Pause" : state === "paused" ? "Weiter" : state === "done" ? "Neu starten" : "Start";
-  }
-
-  function tick(){
-    if (state !== "running") return;
-    var el = elapsedMs(), loc = locate(el);
-    if (loc.i >= phases.length){
-      state = "done"; stopTick(); bells(3); notify("done"); render(); return;
-    }
-    if (loc.i !== lastIdx){ lastIdx = loc.i; bell(); }
-    render();
-  }
-  function startTick(){ stopTick(); tickId = setInterval(tick, 200); }
-  function stopTick(){ if (tickId) clearInterval(tickId); tickId = null; }
-  function notify(s){ try{ if (window.Android && Android.onState) Android.onState(s); }catch(e){} }
-
-  function start(){
-    audio();
-    if (state === "done") reset();
-    if (state === "idle"){ startWall = Date.now(); lastIdx = -1; }
-    else if (state === "paused"){ startWall = Date.now() - pausedElapsed; }
-    state = "running"; notify("running"); tick(); startTick();
-  }
-  function pause(){ pausedElapsed = Date.now() - startWall; state = "paused"; stopTick(); notify("paused"); render(); }
-  function reset(){ state = "idle"; pausedElapsed = 0; lastIdx = -1; stopTick(); notify("idle"); render(); }
-
-  $("startBtn").onclick = function(){ state === "running" ? pause() : start(); };
-  $("resetBtn").onclick = reset;
-  $("testBtn").onclick = function(){ bell(); };
-  var vol = $("vol"); vol.value = volume;
-  vol.oninput = function(){ volume = parseInt(vol.value,10); if (master) master.gain.value = volume/100; try{ localStorage.setItem(KEY_VOL, String(volume)); }catch(e){} };
-  vol.onchange = function(){ bell(); };
-  document.addEventListener("visibilitychange", function(){ if (!document.hidden){ if (ctx && ctx.state === "suspended") ctx.resume(); tick(); } });
-
-  // ---------- Editor ----------
-  var dirty = false;
-  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
-  function renderEditor(){
-    var list = $("list"); list.innerHTML = "";
-    phases.forEach(function(p, i){
-      var d = document.createElement("div"); d.className = "ph";
-      d.innerHTML =
-        '<label>Phase ' + (i+1) + ': Name und Minuten</label><div class="row"><input type="text" class="name" value="'+esc(p.name)+'" aria-label="Name der Phase">' +
-        '<input type="text" class="min" inputmode="decimal" value="'+fmtMin(p.min)+'" aria-label="Minuten"><span>Min.</span></div>' +
-        '<label>Hinweis</label><textarea class="hint" rows="2">'+esc(p.hint)+'</textarea>' +
-        '<label class="chk"><input type="checkbox" class="sen"'+(p.sentence?' checked':'')+'> Satz des Tages zeigen</label>' +
-        '<div class="tools"><button class="up" aria-label="Nach oben"'+(i===0?' disabled':'')+'>▲</button>' +
-        '<button class="down" aria-label="Nach unten"'+(i===phases.length-1?' disabled':'')+'>▼</button>' +
-        '<button class="del"'+(phases.length<2?' disabled':'')+'>Entfernen</button></div>';
-      var q = function(s){ return d.querySelector(s); };
-      q(".name").oninput = function(){ p.name = this.value || "Phase"; changed(); };
-      q(".min").oninput = function(){ var n = parseMin(this.value); this.classList.toggle("bad", n === null); if (n !== null){ p.min = n; changed(); } };
-      q(".min").onfocus = function(){ var el = this; setTimeout(function(){ el.select(); }, 0); };
-      q(".min").onblur = function(){ this.value = fmtMin(p.min); this.classList.remove("bad"); };
-      q(".hint").oninput = function(){ p.hint = this.value; changed(); };
-      q(".sen").onchange = function(){ p.sentence = this.checked; changed(); };
-      q(".up").onclick = function(){ move(i, -1); };
-      q(".down").onclick = function(){ move(i, 1); };
-      q(".del").onclick = function(){ if (phases.length > 1 && confirm("Phase „" + p.name + "“ entfernen?")){ phases.splice(i,1); changed(); renderEditor(); } };
-      list.appendChild(d);
-    });
-    edTotal();
-  }
-  function edTotal(){ $("edTotal").textContent = "Gesamtdauer: " + fmt(totalMs()) + " Min."; }
-  function changed(){ dirty = true; save(); edTotal(); }
-  function move(i, dir){ var j = i+dir; if (j<0||j>=phases.length) return; var t = phases[i]; phases[i] = phases[j]; phases[j] = t; changed(); renderEditor(); }
-  function show(id){ ["timer","stopwatch","editor","presets"].forEach(function(x){ $(x).classList.toggle("active", x === id); }); window.scrollTo(0,0); }
-  function openEditor(){ dirty = false; renderEditor(); show("editor"); }
-  function closeEditor(){
-    show("timer");
-    if (dirty && state !== "idle") reset(); else render();
-    dirty = false;
-  }
-  function editorOpen(){ return $("editor").classList.contains("active"); }
-  $("editBtn").onclick = function(){
-    if (state === "running" && !confirm("Der Timer läuft. Beim Ändern des Ablaufs wird er zurückgesetzt. Trotzdem bearbeiten?")) return;
-    if (state === "running") pause();
-    openEditor();
+  var session = {
+    state: "idle",
+    elapsedBefore: 0,
+    segmentStart: 0,
+    lastIndex: -1
   };
-  $("closeEdit").onclick = closeEditor; $("doneBtn").onclick = closeEditor;
-  $("addBtn").onclick = function(){ phases.push({name:"Neue Phase", min:2, hint:"", sentence:false}); changed(); renderEditor(); var l = $("list"); l.lastChild.scrollIntoView({behavior:"smooth"}); l.lastChild.querySelector(".name").select(); };
-  $("restoreBtn").onclick = function(){ if (confirm("Standardablauf wiederherstellen? Deine eigenen Phasen gehen dabei verloren.")){ phases = clone(DEFAULTS); changed(); renderEditor(); } };
+  var tickId = null;
+  var wakeSentinel = null;
+  var audioCtx = null;
+  var master = null;
+  var bellNodes = [];
+  var bellCount = 0;
+  var speechCount = 0;
+  var lastSpoken = "";
+  var speakTimer = null;
+  var cueTimer = null;
+  var speechUnlocked = false;
+  var chosenVoice = null;
+  var drag = null;
+  var toastTimer = null;
+  var liveLast = "";
+  var titleLast = "";
 
-  // Zurück-Taste (von Android aufgerufen): "handled" | "running" | "idle"
-  // ---------- Bildschirm „Meine Meditationen“ ----------
-  var presetsFrom = "timer";
-  function locked(){ return state === "running"; }
-  function openPresets(from){
-    presetsFrom = from || "timer";
-    $("saveName").value = suggestName();
-    renderPresets(); show("presets");
+  function $(id){ return document.getElementById(id); }
+  function clear(node){ while (node.firstChild) node.removeChild(node.firstChild); }
+  function uid(){ return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function pad2(n){ n = Math.floor(Math.abs(n)); return (n < 10 ? "0" : "") + n; }
+  function cloneBlocks(list){ return list.map(function(b){ return {seconds: b.seconds, cue: b.cue}; }); }
+  function sig(list){ return list.map(function(b){ return b.seconds + "\n" + b.cue; }).join("\n---\n"); }
+
+  function clampSec(n){
+    n = Math.round(Number(n));
+    if (!isFinite(n)) return 60;
+    if (n < MIN_SEC) return MIN_SEC;
+    if (n > MAX_SEC) return MAX_SEC;
+    return n;
   }
-  function closePresets(){
-    if (presetsFrom === "editor"){ renderEditor(); show("editor"); }
-    else { show("timer"); render(); }
+  function split(total){
+    total = clampSec(total);
+    return {m: Math.floor(total / 60), s: total % 60};
   }
-  function presetsOpen(){ return $("presets").classList.contains("active"); }
-  function renderPresets(){
-    var lock = locked();
-    $("runNote").hidden = !lock;
-    $("saveBtn").disabled = lock; $("saveName").disabled = lock;
-    $("saveInfo").textContent = "Aktuell: " + phases.length + " Phasen · " + durText(totalMs());
-    var list = $("plist"); list.innerHTML = "";
-    $("pempty").hidden = presets.length > 0;
-    presets.forEach(function(p){
-      var d = document.createElement("div"); d.className = "pr" + (p.id === curId ? " sel" : "");
-      d.innerHTML =
-        '<button class="load"><b>' + esc(p.name) + (p.id === curId ? ' ✓' : '') + '</b><span>' + durText(presetMs(p)) + ' · ' + p.phases.length + ' Phasen: ' +
-        esc(p.phases.map(function(x){ return x.name; }).join(", ")) + '</span></button>' +
-        '<div class="tools"><button class="use">Übernehmen</button><button class="ovr">Überschreiben</button><button class="ren">Umbenennen</button><button class="del">Löschen</button></div>';
-      var q = function(s){ return d.querySelector(s); };
-      [".load",".use",".ovr",".ren",".del"].forEach(function(s){ q(s).disabled = lock; });
-      q(".load").onclick = function(){ loadPreset(p.id); };
-      q(".use").onclick = function(){ loadPreset(p.id); };
-      q(".ovr").onclick = function(){ overwritePreset(p.id); };
-      q(".ren").onclick = function(){ renamePreset(p.id); };
-      q(".del").onclick = function(){ deletePreset(p.id); };
-      list.appendChild(d);
+  function fmtMs(ms){
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    if (h > 0) return h + ":" + pad2(m) + ":" + pad2(sec);
+    return m + ":" + pad2(sec);
+  }
+  function totalOf(list){
+    var t = 0;
+    for (var i = 0; i < list.length; i++) t += list[i].seconds * 1000;
+    return t;
+  }
+  function totalMs(){ return totalOf(blocks); }
+  function blockStartMs(index){
+    var t = 0;
+    for (var i = 0; i < index && i < blocks.length; i++) t += blocks[i].seconds * 1000;
+    return t;
+  }
+  function defaultBlocks(){
+    return [
+      {seconds: 3 * 60, cue: "Atmung"},
+      {seconds: 5 * 60, cue: "Stille"},
+      {seconds: 3 * 60, cue: "Körperwahrnehmung"},
+      {seconds: 60, cue: "Dankbarkeit"},
+      {seconds: 60, cue: "Ausklang"}
+    ];
+  }
+  function normBlocks(arr){
+    if (!Array.isArray(arr) || !arr.length) return null;
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < MAX_BLOCKS; i++){
+      var b = arr[i] || {};
+      out.push({
+        seconds: clampSec(b.seconds),
+        cue: String(b.cue == null ? "" : b.cue).slice(0, 80)
+      });
+    }
+    return out.length ? out : null;
+  }
+  function blocksFromPhases(phases){
+    if (!Array.isArray(phases)) return [];
+    return phases.map(function(p){
+      var raw = p && p.min != null ? p.min : 1;
+      var min = parseFloat(String(raw).replace(",", "."));
+      if (!isFinite(min) || min <= 0) min = 1;
+      return {seconds: Math.round(min * 60), cue: String(p && p.name || "Block")};
     });
   }
-  var toastId = null;
-  function toast(msg){ var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastId); toastId = setTimeout(function(){ t.classList.remove("show"); }, 2200); }
-  function renderPicker(){
-    var sel = $("pickSel"); sel.innerHTML = "";
-    if (!presets.length){ var o0 = document.createElement("option"); o0.textContent = "Noch keine Meditation gespeichert"; o0.value = ""; sel.appendChild(o0); return; }
-    if (!curId || !findPreset(curId)){ var o = document.createElement("option"); o.value = ""; o.textContent = "Meditation wählen …"; o.disabled = true; o.selected = true; sel.appendChild(o); }
-    presets.forEach(function(p){ var o = document.createElement("option"); o.value = p.id; o.textContent = p.name + " · " + durText(presetMs(p)); if (p.id === curId) o.selected = true; sel.appendChild(o); });
-  }
-  function loadPreset(id){
-    var p = findPreset(id); if (!p || locked()) return false;
-    if (state === "paused" && pausedElapsed > 0 && !confirm("Der Timer ist pausiert. Beim Übernehmen wird er zurückgesetzt. Trotzdem übernehmen?")){ renderPicker(); return false; }
-    phases = clone(p.phases); save(); curId = id; saveCur();
-    reset(); renderPicker();
-    if (presetsOpen()){ presetsFrom = "timer"; closePresets(); }
-    render(); toast("„" + p.name + "“ übernommen");
-    return true;
-  }
-  $("pickBtn").onclick = function(){ var v = $("pickSel").value; if (!v){ toast("Bitte zuerst eine Meditation wählen"); return; } loadPreset(v); };
-  function saveCurrentAs(){
-    if (locked()) return;
-    var name = $("saveName").value.trim() || suggestName();
-    var ex = findByName(name);
-    if (ex){
-      if (!confirm("„" + ex.name + "“ gibt es schon. Mit dem aktuellen Ablauf überschreiben?")) return;
-      ex.phases = clone(phases); curId = ex.id;
-    } else {
-      var np = {id:newId(), name:name, phases:clone(phases)};
-      presets.push(np); curId = np.id;
+  function normSetups(arr){
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < 40; i++){
+      var item = arr[i];
+      if (!item) continue;
+      var b = normBlocks(item.blocks);
+      if (!b) continue;
+      var name = String(item.name || "").trim().slice(0, 40) || "Ablauf";
+      out.push({id: String(item.id || uid()), name: name, blocks: b});
     }
-    savePresets(); saveCur();
-    $("saveName").value = suggestName(); renderPresets(); renderPicker(); render();
+    return out;
   }
-  function overwritePreset(id){
-    var p = findPreset(id); if (!p || locked()) return;
-    if (!confirm("„" + p.name + "“ mit dem aktuellen Ablauf (" + phases.length + " Phasen, " + durText(totalMs()) + ") überschreiben?")) return;
-    p.phases = clone(phases); curId = id; savePresets(); saveCur(); renderPresets(); renderPicker(); render();
+  function findById(id){
+    for (var i = 0; i < setups.length; i++) if (setups[i].id === id) return setups[i];
+    return null;
   }
-  function renamePreset(id){
-    var p = findPreset(id); if (!p || locked()) return;
-    var n = prompt("Neuer Name:", p.name); if (n === null) return;
-    n = n.trim(); if (!n || n === p.name) return;
-    var ex = findByName(n); if (ex && ex.id !== id){ alert("Der Name „" + n + "“ ist schon vergeben."); return; }
-    p.name = n; savePresets(); $("saveName").value = suggestName(); renderPresets(); renderPicker(); render();
+  function findByName(name){
+    var k = String(name || "").trim().toLowerCase();
+    for (var i = 0; i < setups.length; i++){
+      if (setups[i].name.trim().toLowerCase() === k) return setups[i];
+    }
+    return null;
   }
-  function deletePreset(id){
-    var p = findPreset(id); if (!p || locked()) return;
-    if (!confirm("Meditation „" + p.name + "“ wirklich löschen?")) return;
-    presets = presets.filter(function(x){ return x.id !== id; });
-    if (curId === id){ curId = null; saveCur(); }
-    savePresets(); $("saveName").value = suggestName(); renderPresets(); renderPicker(); render();
-  }
-  $("presetsBtn").onclick = function(){ if (!locked()) openPresets("timer"); };
-  $("edSaveBtn").onclick = function(){ openPresets("editor"); };
-  $("closePresets").onclick = closePresets;
-  $("saveBtn").onclick = saveCurrentAs;
-  $("saveName").onkeydown = function(e){ if (e.key === "Enter"){ e.preventDefault(); saveCurrentAs(); } };
 
-  // ---------- Stoppuhr (Wanduhr-basiert, unabhängig vom Phasen-Timer) ----------
-  var KEY_SW = "mt.stopwatch.v1", KEY_VIEW = "mt.view.v1";
-  var sw = {running:false, start:0, acc:0, laps:[]};   // start = Date.now() beim letzten Start, acc = Zeit vor diesem Start
-  try{
-    var sr = JSON.parse(localStorage.getItem(KEY_SW));
-    if (sr && typeof sr === "object"){
-      sw.running = !!sr.running && isFinite(sr.start) && sr.start > 0;
-      sw.start = sw.running ? +sr.start : 0;
-      sw.acc = isFinite(sr.acc) && sr.acc > 0 ? +sr.acc : 0;
-      sw.laps = Array.isArray(sr.laps) ? sr.laps.filter(function(x){ return isFinite(x) && x >= 0; }).map(Number) : [];
-    }
-  }catch(e){}
-  function swSave(){ try{ localStorage.setItem(KEY_SW, JSON.stringify(sw)); }catch(e){} }
-  function swElapsed(){ return sw.acc + (sw.running ? Math.max(0, Date.now() - sw.start) : 0); }
-  function swFmt(ms){
-    var t = Math.floor(ms/100), d = t % 10, s = Math.floor(t/10), h = Math.floor(s/3600), m = Math.floor(s/60) % 60; s = s % 60;
-    var main = h ? h + ":" + (m<10?"0":"") + m + ":" + (s<10?"0":"") + s : m + ":" + (s<10?"0":"") + s;
-    return {main:main, tenth:"," + d};
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
   }
-  var swId = null;
-  function swRender(){
-    var f = swFmt(swElapsed()), el = $("swTime");
-    el.firstChild.nodeValue = f.main; el.lastChild.textContent = f.tenth;
-    var idle = !sw.running && sw.acc === 0;
-    $("swStart").textContent = sw.running ? "Pause" : idle ? "Start" : "Weiter";
-    $("swState").textContent = sw.running ? "Läuft" : idle ? "" : "Pausiert";
-    $("swLap").disabled = !sw.running;
-    $("swReset").disabled = idle;
-    var ul = $("swLaps");
-    if (ul.childElementCount !== sw.laps.length){
-      ul.innerHTML = "";
-      for (var i = sw.laps.length - 1; i >= 0; i--){
-        var lap = sw.laps[i] - (i ? sw.laps[i-1] : 0), a = swFmt(lap), b = swFmt(sw.laps[i]);
-        var li = document.createElement("li");
-        li.innerHTML = "<span>Runde " + (i+1) + "</span><b>" + a.main + a.tenth + "</b><span>" + b.main + b.tenth + "</span>";
-        ul.appendChild(li);
+  function updateTitle(text){
+    if (text === titleLast) return;
+    titleLast = text;
+    document.title = text;
+  }
+  function sayLive(text){
+    if (text === liveLast) return;
+    liveLast = text;
+    $("live").textContent = text;
+  }
+
+  function persist(){
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        name: currentName,
+        setupId: currentSetupId,
+        blocks: cloneBlocks(blocks),
+        setups: setups,
+        chime: chimeOn,
+        speech: speechOn
+      }));
+    } catch (e) {
+      if (!persistWarned) {
+        persistWarned = true;
+        toast("Speichern im Browser ist blockiert.");
       }
     }
-    segDots();
   }
-  function segDots(){
-    var tl = state === "running", sl = sw.running;
-    Array.prototype.forEach.call(document.querySelectorAll(".segTimer .dot"), function(d){ d.classList.toggle("live", tl); });
-    Array.prototype.forEach.call(document.querySelectorAll(".segSw .dot"), function(d){ d.classList.toggle("live", sl); });
+  function migratePhases(){
+    try { return normBlocks(blocksFromPhases(JSON.parse(localStorage.getItem("mt.phases.v1") || "null"))); }
+    catch (e) { return null; }
   }
-  function swLoop(){ if (swId) clearInterval(swId); swId = null; if (sw.running) swId = setInterval(swRender, 100); swRender(); }
-  function swToggle(){
-    if (sw.running){ sw.acc = swElapsed(); sw.running = false; sw.start = 0; }
-    else { sw.start = Date.now(); sw.running = true; __wake(); }
-    swSave(); swLoop();
+  function migratePresets(){
+    try {
+      var arr = JSON.parse(localStorage.getItem("mt.presets.v1") || "null");
+      if (!Array.isArray(arr)) return [];
+      return normSetups(arr.map(function(p){
+        return {id: p && p.id, name: p && p.name, blocks: blocksFromPhases(p && p.phases)};
+      }));
+    } catch (e) { return []; }
   }
-  function swResetAll(){
-    if (sw.running && !confirm("Die Stoppuhr läuft. Wirklich zurücksetzen?")) return;
-    sw = {running:false, start:0, acc:0, laps:[]}; swSave(); swLoop();
+  function loadAll(){
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { data = null; }
+    if (data && typeof data === "object") {
+      var b = normBlocks(data.blocks);
+      if (b) {
+        blocks = b;
+        setups = normSetups(data.setups);
+        currentName = String(data.name || "").slice(0, 40);
+        currentSetupId = data.setupId ? String(data.setupId) : null;
+        if (currentSetupId && !findById(currentSetupId)) currentSetupId = null;
+        chimeOn = data.chime !== false;
+        speechOn = data.speech !== false;
+        return;
+      }
+    }
+    blocks = migratePhases() || defaultBlocks();
+    setups = migratePresets();
+    currentSetupId = null;
+    currentName = "";
+    try {
+      var oldCur = localStorage.getItem("mt.current.v1");
+      var found = oldCur && findById(oldCur);
+      if (found) { currentSetupId = found.id; currentName = found.name; }
+    } catch (e) {}
+    chimeOn = true;
+    speechOn = true;
+    persist();
   }
-  $("swStart").onclick = swToggle;
-  $("swReset").onclick = swResetAll;
-  $("swLap").onclick = function(){ if (!sw.running) return; sw.laps.push(swElapsed()); swSave(); swRender(); };
-  document.addEventListener("visibilitychange", function(){ if (!document.hidden) swRender(); });
 
-  function setView(v){
-    show(v === "stopwatch" ? "stopwatch" : "timer");
-    try{ localStorage.setItem(KEY_VIEW, v === "stopwatch" ? "stopwatch" : "timer"); }catch(e){}
-    if (v === "stopwatch") swRender(); else render();
+  /* Wanduhr statt Tick-Summe: setInterval darf stocken, die Anzeige holt auf.
+     performance.now() bleibt auf manchen Handys im Hintergrund stehen, darum Date.now().
+     Springt die Uhr zurück, wird der Abschnitt neu verankert. */
+  function elapsedMs(){
+    if (session.state === "done") return totalMs();
+    if (session.state !== "running") return session.elapsedBefore;
+    var delta = Date.now() - session.segmentStart;
+    if (delta < 0) {
+      session.segmentStart = Date.now();
+      delta = 0;
+    }
+    return session.elapsedBefore + delta;
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".segTimer"), function(b){ b.onclick = function(){ setView("timer"); }; });
-  Array.prototype.forEach.call(document.querySelectorAll(".segSw"), function(b){ b.onclick = function(){ setView("stopwatch"); }; });
-  function swOpen(){ return $("stopwatch").classList.contains("active"); }
+  function locate(ms){
+    if (ms < 0) ms = 0;
+    var t = 0;
+    var total = totalMs();
+    for (var i = 0; i < blocks.length; i++){
+      var dur = blocks[i].seconds * 1000;
+      if (ms < t + dur) return {index: i, left: t + dur - ms, start: t, elapsed: ms, total: total, done: false};
+      t += dur;
+    }
+    return {index: blocks.length, left: 0, start: total, elapsed: total, total: total, done: true};
+  }
 
-  window.handleBack = function(){
-    if (swOpen()){ if (sw.running) return "running"; setView("timer"); return "handled"; }
-    if (presetsOpen()){ closePresets(); return "handled"; }
-    if (editorOpen()){ closeEditor(); return "handled"; }
-    return (state === "running" || state === "paused") ? "running" : "idle";
+  function refreshTotals(){
+    $("totalLabel").textContent = fmtMs(totalMs());
+    $("count").textContent = blocks.length + " / " + MAX_BLOCKS;
+    var maxed = blocks.length >= MAX_BLOCKS;
+    $("addBtn").disabled = maxed;
+    $("addBtn").textContent = maxed ? "Maximum: 20 Blöcke" : "+ Block hinzufügen";
+  }
+  function syncNameField(){
+    var input = $("setupName");
+    if (document.activeElement !== input) input.value = currentName;
+    var name = input.value.trim();
+    var existing = name && findByName(name);
+    $("saveBtn").textContent = existing ? "Aktualisieren" : "Speichern";
+    var rec = findById(currentSetupId);
+    var dirty = !!(rec && (sig(rec.blocks) !== sig(blocks) || rec.name !== name));
+    $("dirtyNote").hidden = !dirty;
+  }
+  function renderSetupActions(){
+    var btn = $("startBtn");
+    var reset = $("setupReset");
+    var note = $("sessionNote");
+    if (session.state === "paused") {
+      btn.textContent = "Weiter";
+      reset.hidden = false;
+      var loc = locate(elapsedMs());
+      note.hidden = false;
+      note.textContent = "Pausiert bei Block " + (loc.index + 1) + " · noch " + fmtMs(loc.left);
+    } else if (session.state === "done") {
+      btn.textContent = "Neu starten";
+      reset.hidden = false;
+      note.hidden = false;
+      note.textContent = "Abgeschlossen";
+    } else {
+      btn.textContent = "Start";
+      reset.hidden = true;
+      note.hidden = true;
+      note.textContent = "";
+    }
+  }
+  function renderBlocks(){
+    var list = $("list");
+    clear(list);
+    blocks.forEach(function(block, i){
+      var card = document.createElement("article");
+      card.className = "block";
+      card.setAttribute("role", "listitem");
+      card.setAttribute("data-i", String(i));
+      var sp = split(block.seconds);
+
+      var top = document.createElement("div");
+      top.className = "top";
+
+      var handle = document.createElement("div");
+      handle.className = "handle";
+      handle.setAttribute("data-drag", "1");
+      handle.setAttribute("role", "button");
+      handle.tabIndex = 0;
+      handle.setAttribute("aria-label", "Block „" + (block.cue || (i + 1)) + "“ verschieben. Pfeil nach oben oder unten.");
+      handle.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="6" cy="4" r="1.35" fill="currentColor"/><circle cx="12" cy="4" r="1.35" fill="currentColor"/><circle cx="6" cy="9" r="1.35" fill="currentColor"/><circle cx="12" cy="9" r="1.35" fill="currentColor"/><circle cx="6" cy="14" r="1.35" fill="currentColor"/><circle cx="12" cy="14" r="1.35" fill="currentColor"/></svg>';
+
+      var time = document.createElement("div");
+      time.className = "time";
+      var minus = document.createElement("button");
+      minus.type = "button";
+      minus.className = "step";
+      minus.setAttribute("data-act", "minus");
+      minus.setAttribute("aria-label", "Kürzen");
+      minus.textContent = "−";
+      var labM = document.createElement("label");
+      labM.className = "num";
+      var min = document.createElement("input");
+      min.className = "min";
+      min.type = "text";
+      min.inputMode = "numeric";
+      min.setAttribute("aria-label", "Minuten");
+      min.autocomplete = "off";
+      min.spellcheck = false;
+      min.value = String(sp.m);
+      var capM = document.createElement("span");
+      capM.textContent = "Min";
+      labM.appendChild(min);
+      labM.appendChild(capM);
+      var labS = document.createElement("label");
+      labS.className = "num";
+      var sec = document.createElement("input");
+      sec.className = "sec";
+      sec.type = "text";
+      sec.inputMode = "numeric";
+      sec.setAttribute("aria-label", "Sekunden");
+      sec.autocomplete = "off";
+      sec.spellcheck = false;
+      sec.value = pad2(sp.s);
+      var capS = document.createElement("span");
+      capS.textContent = "Sek";
+      labS.appendChild(sec);
+      labS.appendChild(capS);
+      var plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "step";
+      plus.setAttribute("data-act", "plus");
+      plus.setAttribute("aria-label", "Verlängern");
+      plus.textContent = "+";
+      time.appendChild(minus);
+      time.appendChild(labM);
+      time.appendChild(labS);
+      time.appendChild(plus);
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.setAttribute("data-act", "del");
+      del.setAttribute("aria-label", "Block entfernen" + (block.cue ? ": " + block.cue : ""));
+      del.textContent = "✕";
+      del.disabled = blocks.length < 2;
+
+      top.appendChild(handle);
+      top.appendChild(time);
+      top.appendChild(del);
+
+      var cue = document.createElement("input");
+      cue.className = "cue";
+      cue.type = "text";
+      cue.maxLength = 80;
+      cue.placeholder = "Stichwort, z. B. Atmung";
+      cue.setAttribute("aria-label", "Stichwort für Block " + (i + 1));
+      cue.autocomplete = "off";
+      cue.autocapitalize = "sentences";
+      cue.enterKeyHint = "done";
+      cue.value = block.cue;
+
+      var nudge = document.createElement("div");
+      nudge.className = "nudge";
+      var up = document.createElement("button");
+      up.type = "button";
+      up.setAttribute("data-act", "up");
+      up.textContent = "Nach oben";
+      up.disabled = i === 0;
+      var down = document.createElement("button");
+      down.type = "button";
+      down.setAttribute("data-act", "down");
+      down.textContent = "Nach unten";
+      down.disabled = i === blocks.length - 1;
+      nudge.appendChild(up);
+      nudge.appendChild(down);
+
+      card.appendChild(top);
+      card.appendChild(cue);
+      card.appendChild(nudge);
+      list.appendChild(card);
+    });
+  }
+  function renderSetups(){
+    var list = $("setupList");
+    clear(list);
+    $("emptySetups").hidden = setups.length !== 0;
+    setups.forEach(function(s){
+      var li = document.createElement("li");
+      li.className = "setup" + (s.id === currentSetupId ? " active" : "");
+      var load = document.createElement("button");
+      load.type = "button";
+      load.className = "load";
+      var b = document.createElement("b");
+      b.textContent = s.name;
+      var meta = document.createElement("span");
+      var n = s.blocks.length;
+      meta.textContent = fmtMs(totalOf(s.blocks)) + " · " + n + (n === 1 ? " Block" : " Blöcke");
+      load.appendChild(b);
+      load.appendChild(meta);
+      load.addEventListener("click", function(){ loadSetup(s.id); });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "trash";
+      del.textContent = "Löschen";
+      del.setAttribute("aria-label", s.name + " löschen");
+      del.addEventListener("click", function(){ deleteSetup(s.id); });
+      li.appendChild(load);
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+    syncNameField();
+  }
+  function renderSetup(){
+    renderBlocks();
+    renderSetups();
+    refreshTotals();
+    renderSetupActions();
+    updateTitle("Meditations-Timer");
+  }
+
+  function paintTime(i){
+    var card = $("list").querySelector('.block[data-i="' + i + '"]');
+    if (!card) return;
+    var sp = split(blocks[i].seconds);
+    var min = card.querySelector(".min");
+    var sec = card.querySelector(".sec");
+    if (document.activeElement !== min) min.value = String(sp.m);
+    if (document.activeElement !== sec) sec.value = pad2(sp.s);
+  }
+  function applySeconds(i, next){
+    next = clampSec(next);
+    var changed = blocks[i].seconds !== next;
+    blocks[i].seconds = next;
+    paintTime(i);
+    if (!changed) return;
+    persist();
+    refreshTotals();
+    syncNameField();
+    if (session.state !== "idle") {
+      resetSession();
+      renderSetupActions();
+      toast("Timer zurückgesetzt, weil sich eine Dauer geändert hat.");
+    }
+  }
+  function readLoose(card){
+    var m = parseInt(card.querySelector(".min").value, 10);
+    var s = parseInt(card.querySelector(".sec").value, 10);
+    if (!isFinite(m) || m < 0 || m > 180) return null;
+    if (!isFinite(s) || s < 0 || s > 59) return null;
+    return m * 60 + s;
+  }
+  function bump(sec, dir){
+    if (dir > 0) {
+      if (sec < 15) return 15;
+      if (sec < 30) return 30;
+      if (sec < 45) return 45;
+      if (sec < 60) return 60;
+      return clampSec(sec + 60);
+    }
+    if (sec > 60) {
+      var down = Math.floor(sec / 60) * 60;
+      if (down === sec) down -= 60;
+      return Math.max(60, down);
+    }
+    if (sec > 45) return 45;
+    if (sec > 30) return 30;
+    if (sec > 15) return 15;
+    return MIN_SEC;
+  }
+  function commitStructure(focusSel, focusIndex){
+    if (!blocks.length) blocks.push({seconds: 60, cue: ""});
+    persist();
+    if (session.state !== "idle") {
+      resetSession();
+      toast("Timer zurückgesetzt, weil der Ablauf geändert wurde.");
+    }
+    renderBlocks();
+    refreshTotals();
+    renderSetupActions();
+    syncNameField();
+    if (focusSel != null && focusIndex != null) {
+      var el = $("list").querySelector('.block[data-i="' + focusIndex + '"] ' + focusSel);
+      if (el) el.focus();
+    }
+  }
+  function moveBlock(from, to, focusSel){
+    if (to < 0 || to >= blocks.length || from === to) return;
+    var item = blocks.splice(from, 1)[0];
+    blocks.splice(to, 0, item);
+    commitStructure(focusSel || null, focusSel ? to : null);
+  }
+  function removeBlock(i){
+    if (blocks.length <= 1) {
+      toast("Mindestens ein Block bleibt erhalten.");
+      return;
+    }
+    var label = blocks[i].cue || ("Block " + (i + 1));
+    if (!confirm("„" + label + "“ entfernen?")) return;
+    blocks.splice(i, 1);
+    commitStructure(null, null);
+  }
+  function addBlock(){
+    if (blocks.length >= MAX_BLOCKS) {
+      toast("Höchstens 20 Blöcke.");
+      return;
+    }
+    blocks.push({seconds: 60, cue: ""});
+    commitStructure(null, null);
+    var cards = $("list").querySelectorAll(".block");
+    var last = cards[cards.length - 1];
+    if (!last) return;
+    var cue = last.querySelector(".cue");
+    if (cue) cue.focus();
+    last.scrollIntoView({behavior: "smooth", block: "center"});
+  }
+
+  function saveSetup(){
+    var name = $("setupName").value.trim().slice(0, 40);
+    if (!name) {
+      toast("Bitte zuerst einen Namen eingeben.");
+      $("setupName").focus();
+      return;
+    }
+    var existing = findByName(name);
+    if (existing) {
+      if (existing.id !== currentSetupId && !confirm("„" + existing.name + "“ ist schon gespeichert. Überschreiben?")) return;
+      existing.name = name;
+      existing.blocks = cloneBlocks(blocks);
+      setups = setups.filter(function(x){ return x.id !== existing.id; });
+      setups.unshift(existing);
+      currentSetupId = existing.id;
+      currentName = name;
+      toast("„" + name + "“ aktualisiert");
+    } else {
+      var item = {id: uid(), name: name, blocks: cloneBlocks(blocks)};
+      setups.unshift(item);
+      currentSetupId = item.id;
+      currentName = name;
+      toast("„" + name + "“ gespeichert");
+    }
+    persist();
+    renderSetups();
+  }
+  function loadSetup(id){
+    var s = findById(id);
+    if (!s) return;
+    if (session.state !== "idle" && !confirm("Der Timer ist aktiv. „" + s.name + "“ laden und den Timer zurücksetzen?")) return;
+    blocks = cloneBlocks(s.blocks);
+    currentName = s.name;
+    currentSetupId = s.id;
+    resetSession();
+    persist();
+    renderSetup();
+    toast("„" + s.name + "“ geladen");
+    show("setup");
+  }
+  function deleteSetup(id){
+    var s = findById(id);
+    if (!s) return;
+    if (!confirm("„" + s.name + "“ löschen?")) return;
+    setups = setups.filter(function(x){ return x.id !== id; });
+    if (currentSetupId === id) currentSetupId = null;
+    persist();
+    renderSetups();
+    toast("„" + s.name + "“ gelöscht");
+  }
+
+  function show(which){
+    $("setup").classList.toggle("active", which === "setup");
+    $("run").classList.toggle("active", which === "run");
+    window.scrollTo(0, 0);
+  }
+  function resetSession(){
+    session.state = "idle";
+    session.elapsedBefore = 0;
+    session.segmentStart = 0;
+    session.lastIndex = -1;
+    stopTick();
+    releaseWake();
+    cancelSpeech();
+    stopBells();
+    updateTitle("Meditations-Timer");
+  }
+  function startOrResume(){
+    unlockMedia();
+    if (!blocks.length) return;
+    if (session.state === "done") resetSession();
+    if (session.state === "idle") {
+      session.elapsedBefore = 0;
+      session.lastIndex = -1;
+    }
+    session.segmentStart = Date.now();
+    session.state = "running";
+    requestWake();
+    show("run");
+    tick();
+    startTick();
+  }
+  function pause(){
+    if (session.state !== "running") return;
+    session.elapsedBefore = elapsedMs();
+    session.state = "paused";
+    stopTick();
+    releaseWake();
+    cancelSpeech();
+    stopBells();
+    renderRun();
+  }
+  function goTo(index){
+    if (index >= blocks.length) { complete(); return; }
+    if (index < 0) index = 0;
+    var running = session.state === "running";
+    session.elapsedBefore = blockStartMs(index);
+    session.segmentStart = Date.now();
+    session.lastIndex = index;
+    if (!running) session.state = "paused";
+    announceBlock(blocks[index]);
+    renderRun();
+  }
+  function onPrev(){
+    if ($("prevBtn").disabled) return;
+    unlockMedia();
+    if (session.state === "idle") return;
+    if (session.state === "done") { goTo(blocks.length - 1); return; }
+    var el = Math.min(elapsedMs(), totalMs());
+    var loc = locate(el);
+    var into = el - loc.start;
+    if (!loc.done && into > PREV_RESTART_MS) goTo(loc.index);
+    else goTo(loc.index - 1);
+  }
+  function onNext(){
+    if ($("nextBtn").disabled) return;
+    unlockMedia();
+    if (session.state !== "running" && session.state !== "paused") return;
+    var el = Math.min(elapsedMs(), Math.max(0, totalMs() - 1));
+    var loc = locate(el);
+    goTo(loc.index + 1);
+  }
+  function complete(){
+    if (session.state === "done") return;
+    session.state = "done";
+    session.elapsedBefore = totalMs();
+    session.lastIndex = blocks.length;
+    stopTick();
+    releaseWake();
+    stopBells();
+    cancelSpeech();
+    if (chimeOn) { bell(0); bell(1.15); }
+    if (speechOn) scheduleSpeak("Geschafft", chimeOn ? 700 : 40);
+    renderRun();
+  }
+  function tick(){
+    if (session.state !== "running") return;
+    var loc = locate(elapsedMs());
+    if (loc.done) { complete(); return; }
+    if (loc.index !== session.lastIndex) {
+      session.lastIndex = loc.index;
+      announceBlock(blocks[loc.index]);
+    }
+    renderRun();
+  }
+  function startTick(){ stopTick(); tickId = setInterval(tick, 100); }
+  function stopTick(){ if (tickId) clearInterval(tickId); tickId = null; }
+
+  function renderRun(){
+    var total = totalMs();
+    var done = session.state === "done";
+    var el = done ? total : Math.min(elapsedMs(), total);
+    var loc = locate(el);
+    if (done) {
+      $("stepLabel").textContent = "Abgeschlossen";
+      $("cueLabel").textContent = "Geschafft";
+      $("clock").textContent = "0:00";
+      $("remain").textContent = fmtMs(total) + " insgesamt";
+      $("upcoming").textContent = "Nimm dir einen ruhigen Moment.";
+      $("pauseBtn").textContent = "Fertig";
+      $("prevBtn").disabled = false;
+      $("nextBtn").disabled = true;
+      setBar(1);
+      sayLive("Geschafft. Die Meditation ist zu Ende.");
+      updateTitle("Meditations-Timer");
+      return;
+    }
+    var block = blocks[loc.index] || {cue: "", seconds: 0};
+    var paused = session.state === "paused";
+    var cue = block.cue || "Ohne Stichwort";
+    $("stepLabel").textContent = "Block " + (loc.index + 1) + " von " + blocks.length + (paused ? " · pausiert" : "");
+    $("cueLabel").textContent = cue;
+    $("clock").textContent = fmtMs(loc.left);
+    var remain = Math.max(0, total - el);
+    $("remain").textContent = "noch " + fmtMs(remain) + " · " + fmtMs(total) + " insgesamt";
+    var next = blocks[loc.index + 1];
+    $("upcoming").textContent = next
+      ? "Danach: " + (next.cue || "Ohne Stichwort") + " · " + fmtMs(next.seconds * 1000)
+      : "Danach: Abschluss";
+    $("pauseBtn").textContent = paused ? "Weiter" : "Pause";
+    var into = el - loc.start;
+    $("prevBtn").disabled = loc.index === 0 && into < PREV_RESTART_MS;
+    $("nextBtn").disabled = false;
+    setBar(total ? el / total : 0);
+    sayLive((paused ? "Pausiert. " : "") + "Block " + (loc.index + 1) + " von " + blocks.length + ": " + cue);
+    updateTitle((paused ? "Pausiert · " : fmtMs(loc.left) + " · ") + cue);
+  }
+  function setBar(frac){
+    var pct = Math.max(0, Math.min(1, frac)) * 100;
+    $("bar").style.width = pct + "%";
+    $("barWrap").setAttribute("aria-valuenow", String(Math.round(pct)));
+  }
+
+  function requestWake(){
+    if (!navigator.wakeLock || document.visibilityState !== "visible") return;
+    navigator.wakeLock.request("screen").then(function(lock){
+      wakeSentinel = lock;
+      lock.addEventListener("release", function(){
+        if (wakeSentinel === lock) wakeSentinel = null;
+      });
+    }).catch(function(){});
+  }
+  function releaseWake(){
+    var lock = wakeSentinel;
+    wakeSentinel = null;
+    if (lock) lock.release().catch(function(){});
+  }
+
+  function audio(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) {
+      audioCtx = new AC();
+      master = audioCtx.createGain();
+      master.gain.value = 0.8;
+      master.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function stopBells(){
+    bellNodes.forEach(function(node){ try { node.stop(); } catch (e) {} });
+    bellNodes = [];
+  }
+  function bell(delay){
+    bellCount++;
+    var c = audio();
+    if (!c || !master) return;
+    var t0 = c.currentTime + 0.02 + (delay || 0);
+    var partials = [
+      {r: 1, a: 0.5, d: 4.6},
+      {r: 2.76, a: 0.18, d: 3.4},
+      {r: 5.04, a: 0.07, d: 2.1}
+    ];
+    partials.forEach(function(p){
+      var o = c.createOscillator();
+      var g = c.createGain();
+      o.type = "sine";
+      o.frequency.value = 432 * p.r;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(p.a, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + p.d);
+      o.connect(g);
+      g.connect(master);
+      o.start(t0);
+      o.stop(t0 + p.d + 0.05);
+      bellNodes.push(o);
+    });
+    try {
+      var len = Math.floor(c.sampleRate * 0.03);
+      var buf = c.createBuffer(1, len, c.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      var src = c.createBufferSource();
+      src.buffer = buf;
+      var filter = c.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1600;
+      filter.Q.value = 0.6;
+      var ng = c.createGain();
+      ng.gain.setValueAtTime(0.12, t0);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+      src.connect(filter);
+      filter.connect(ng);
+      ng.connect(master);
+      src.start(t0);
+      src.stop(t0 + 0.08);
+      bellNodes.push(src);
+    } catch (e) {}
+  }
+  function pickVoice(){
+    if (!window.speechSynthesis) return null;
+    var voices = speechSynthesis.getVoices() || [];
+    var best = null;
+    var bestScore = -1;
+    for (var i = 0; i < voices.length; i++){
+      var v = voices[i];
+      var lang = String(v.lang || "").toLowerCase().replace(/_/g, "-");
+      var score = -1;
+      if (lang === "de-de") score = 100;
+      else if (lang.indexOf("de-") === 0) score = 70;
+      else if (lang === "de") score = 60;
+      if (score < 0) continue;
+      if (v.localService) score += 5;
+      if (/premium|enhanced|natural/i.test(v.name || "")) score += 3;
+      if (score > bestScore) { bestScore = score; best = v; }
+    }
+    chosenVoice = best;
+    return best;
+  }
+  function unlockMedia(){
+    var c = audio();
+    if (c) {
+      try {
+        var buf = c.createBuffer(1, 1, 22050);
+        var src = c.createBufferSource();
+        src.buffer = buf;
+        src.connect(c.destination);
+        src.start(0);
+      } catch (e) {}
+    }
+    if (window.speechSynthesis && !speechUnlocked) {
+      try {
+        var u = new SpeechSynthesisUtterance("");
+        u.volume = 0;
+        u.lang = "de-DE";
+        speechSynthesis.speak(u);
+        speechUnlocked = true;
+      } catch (e) {}
+    }
+  }
+  function clearCueTimer(){
+    if (cueTimer) { clearTimeout(cueTimer); cueTimer = null; }
+  }
+  function cancelSpeech(){
+    clearCueTimer();
+    if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  }
+  function scheduleSpeak(text, delay){
+    clearCueTimer();
+    cueTimer = setTimeout(function(){
+      cueTimer = null;
+      speak(text);
+    }, delay);
+  }
+  function speak(text){
+    if (!speechOn || !window.speechSynthesis) return;
+    text = String(text || "").replace(/\s+/g, " ").trim();
+    if (!text) return;
+    if (speakTimer) clearTimeout(speakTimer);
+    try { speechSynthesis.cancel(); } catch (e) {}
+    speakTimer = setTimeout(function(){
+      speakTimer = null;
+      try { speechSynthesis.resume(); } catch (e) {}
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "de-DE";
+      u.rate = 0.92;
+      u.pitch = 1;
+      u.volume = 1;
+      var voice = chosenVoice || pickVoice();
+      if (voice) u.voice = voice;
+      lastSpoken = text;
+      speechCount++;
+      try { speechSynthesis.speak(u); } catch (e) {}
+    }, 80);
+  }
+  function announceBlock(block){
+    stopBells();
+    clearCueTimer();
+    if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+    if (chimeOn) bell();
+    if (speechOn && block && String(block.cue || "").trim()) {
+      scheduleSpeak(block.cue, chimeOn ? 650 : 40);
+    }
+  }
+  function onTest(){
+    unlockMedia();
+    if (!chimeOn && !speechOn) {
+      toast("Signalton und Sprachansage sind aus.");
+      return;
+    }
+    stopBells();
+    clearCueTimer();
+    if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+    if (chimeOn) bell();
+    if (speechOn) scheduleSpeak("Dies ist ein Test.", chimeOn ? 650 : 40);
+    if (chimeOn && !(window.AudioContext || window.webkitAudioContext)) toast("Signalton wird hier nicht unterstützt.");
+    if (speechOn && !window.speechSynthesis) toast("Sprachansage wird hier nicht unterstützt.");
+  }
+
+  function cardIndex(node){
+    var card = node && node.closest ? node.closest(".block") : null;
+    if (!card) return -1;
+    return parseInt(card.getAttribute("data-i"), 10);
+  }
+  function beginDrag(handle, clientY, pointerId){
+    if (drag) return;
+    var card = handle.closest(".block");
+    if (!card) return;
+    var cards = Array.prototype.slice.call($("list").querySelectorAll(".block"));
+    var rects = cards.map(function(el){
+      var r = el.getBoundingClientRect();
+      return {height: r.height, docTop: r.top + window.scrollY};
+    });
+    var from = cards.indexOf(card);
+    if (from < 0) return;
+    var gap = 10;
+    if (rects.length > 1) {
+      var a = cards[0].getBoundingClientRect();
+      var b = cards[1].getBoundingClientRect();
+      gap = Math.max(0, Math.round(b.top - a.bottom));
+    }
+    drag = {
+      pointerId: pointerId,
+      from: from,
+      target: from,
+      startPageY: clientY + window.scrollY,
+      lastClientY: clientY,
+      cards: cards,
+      rects: rects,
+      gap: gap,
+      started: false,
+      raf: requestAnimationFrame(dragFrame)
+    };
+    try { handle.focus(); } catch (e) {}
+  }
+  function dragFrame(){
+    if (!drag) return;
+    var from = drag.from;
+    var rects = drag.rects;
+    var dy = drag.lastClientY + window.scrollY - drag.startPageY;
+    if (!drag.started) {
+      if (Math.abs(dy) < 8) {
+        drag.raf = requestAnimationFrame(dragFrame);
+        return;
+      }
+      drag.started = true;
+      drag.cards[from].classList.add("dragging");
+      document.body.classList.add("is-dragging");
+    }
+    var h = rects[from].height;
+    var stride = h + drag.gap;
+    var mid = rects[from].docTop + dy + h / 2;
+    var target = from;
+    for (var i = 0; i < rects.length; i++){
+      if (i === from) continue;
+      var otherMid = rects[i].docTop + rects[i].height / 2;
+      if (i > from && mid > otherMid) target = i;
+      if (i < from && mid < otherMid && i < target) target = i;
+    }
+    drag.target = target;
+    for (var j = 0; j < drag.cards.length; j++){
+      var y = 0;
+      if (j === from) y = dy;
+      else if (from < target && j > from && j <= target) y = -stride;
+      else if (target < from && j >= target && j < from) y = stride;
+      drag.cards[j].style.transform = "translate3d(0," + Math.round(y) + "px,0)";
+    }
+    var edge = 72;
+    var yPos = drag.lastClientY;
+    var viewH = window.innerHeight || 0;
+    if (yPos < edge) window.scrollBy(0, -Math.ceil((edge - yPos) / 5 + 2));
+    else if (yPos > viewH - edge) window.scrollBy(0, Math.ceil((yPos - (viewH - edge)) / 5 + 2));
+    drag.raf = requestAnimationFrame(dragFrame);
+  }
+  function moveDrag(clientY, pointerId){
+    if (!drag || drag.pointerId !== pointerId) return;
+    drag.lastClientY = clientY;
+  }
+  function endDrag(pointerId){
+    if (!drag || drag.pointerId !== pointerId) return;
+    cancelAnimationFrame(drag.raf);
+    var from = drag.from;
+    var to = drag.started ? drag.target : from;
+    drag.cards.forEach(function(el){
+      el.style.transform = "";
+      el.classList.remove("dragging");
+    });
+    document.body.classList.remove("is-dragging");
+    drag = null;
+    if (from !== to) moveBlock(from, to, null);
+  }
+  function initDrag(){
+    var list = $("list");
+    if (window.PointerEvent) {
+      list.addEventListener("pointerdown", function(e){
+        var handle = e.target.closest && e.target.closest("[data-drag]");
+        if (!handle) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault();
+        beginDrag(handle, e.clientY, e.pointerId);
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      document.addEventListener("pointermove", function(e){
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        e.preventDefault();
+        moveDrag(e.clientY, e.pointerId);
+      }, {passive: false});
+      document.addEventListener("pointerup", function(e){ endDrag(e.pointerId); });
+      document.addEventListener("pointercancel", function(e){ endDrag(e.pointerId); });
+    } else {
+      list.addEventListener("touchstart", function(e){
+        var handle = e.target.closest && e.target.closest("[data-drag]");
+        if (!handle || e.touches.length !== 1) return;
+        e.preventDefault();
+        beginDrag(handle, e.touches[0].clientY, "touch");
+      }, {passive: false});
+      document.addEventListener("touchmove", function(e){
+        if (!drag || !e.touches.length) return;
+        e.preventDefault();
+        moveDrag(e.touches[0].clientY, "touch");
+      }, {passive: false});
+      document.addEventListener("touchend", function(){ endDrag("touch"); });
+      document.addEventListener("touchcancel", function(){ endDrag("touch"); });
+    }
+    list.addEventListener("keydown", function(e){
+      var handle = e.target.closest && e.target.closest("[data-drag]");
+      if (!handle) return;
+      var i = cardIndex(handle);
+      if (e.key === "ArrowUp") { e.preventDefault(); moveBlock(i, i - 1, "[data-drag]"); }
+      if (e.key === "ArrowDown") { e.preventDefault(); moveBlock(i, i + 1, "[data-drag]"); }
+    });
+  }
+
+  function wire(){
+    var list = $("list");
+    list.addEventListener("click", function(e){
+      var btn = e.target.closest && e.target.closest("[data-act]");
+      if (!btn) return;
+      var i = cardIndex(btn);
+      if (i < 0) return;
+      var act = btn.getAttribute("data-act");
+      if (act === "plus") applySeconds(i, bump(blocks[i].seconds, 1));
+      else if (act === "minus") applySeconds(i, bump(blocks[i].seconds, -1));
+      else if (act === "del") removeBlock(i);
+      else if (act === "up") moveBlock(i, i - 1, '[data-act="up"]');
+      else if (act === "down") moveBlock(i, i + 1, '[data-act="down"]');
+    });
+    list.addEventListener("input", function(e){
+      var i = cardIndex(e.target);
+      if (i < 0) return;
+      if (e.target.classList.contains("cue")) {
+        blocks[i].cue = String(e.target.value || "").slice(0, 80);
+        var del = e.target.closest(".block").querySelector(".del");
+        if (del) del.setAttribute("aria-label", "Block entfernen" + (blocks[i].cue ? ": " + blocks[i].cue : ""));
+        persist();
+        syncNameField();
+        return;
+      }
+      if (e.target.classList.contains("min") || e.target.classList.contains("sec")) {
+        var loose = readLoose(e.target.closest(".block"));
+        if (loose == null || loose < MIN_SEC || loose > MAX_SEC) return;
+        if (loose === blocks[i].seconds) return;
+        blocks[i].seconds = loose;
+        persist();
+        refreshTotals();
+        syncNameField();
+        if (session.state !== "idle") {
+          resetSession();
+          renderSetupActions();
+          toast("Timer zurückgesetzt, weil sich eine Dauer geändert hat.");
+        }
+      }
+    });
+    list.addEventListener("focusout", function(e){
+      if (!e.target.classList || (!e.target.classList.contains("min") && !e.target.classList.contains("sec"))) return;
+      var card = e.target.closest(".block");
+      var i = cardIndex(card);
+      if (i < 0) return;
+      var loose = readLoose(card);
+      applySeconds(i, loose == null ? blocks[i].seconds : loose);
+    });
+    list.addEventListener("focusin", function(e){
+      if (!e.target.classList) return;
+      if (e.target.classList.contains("min") || e.target.classList.contains("sec")) {
+        var el = e.target;
+        setTimeout(function(){ try { el.select(); } catch (err) {} }, 0);
+      }
+    });
+    list.addEventListener("keydown", function(e){
+      if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cue")) e.target.blur();
+    });
+
+    $("addBtn").addEventListener("click", addBlock);
+    $("saveBtn").addEventListener("click", saveSetup);
+    $("setupName").addEventListener("input", function(){
+      currentName = this.value.slice(0, 40);
+      persist();
+      syncNameField();
+    });
+    $("setupName").addEventListener("keydown", function(e){
+      if (e.key === "Enter") { e.preventDefault(); saveSetup(); }
+    });
+    $("chimeOn").addEventListener("change", function(){ chimeOn = this.checked; persist(); });
+    $("speechOn").addEventListener("change", function(){ speechOn = this.checked; persist(); });
+    $("testBtn").addEventListener("click", onTest);
+    $("startBtn").addEventListener("click", startOrResume);
+    $("setupReset").addEventListener("click", function(){
+      resetSession();
+      renderSetup();
+      show("setup");
+    });
+    $("backBtn").addEventListener("click", function(){
+      if (session.state === "running") pause();
+      show("setup");
+      renderSetup();
+    });
+    $("pauseBtn").addEventListener("click", function(){
+      if (session.state === "running") pause();
+      else if (session.state === "paused") startOrResume();
+      else if (session.state === "done") {
+        resetSession();
+        show("setup");
+        renderSetup();
+      }
+    });
+    $("prevBtn").addEventListener("click", onPrev);
+    $("nextBtn").addEventListener("click", onNext);
+    $("resetBtn").addEventListener("click", function(){
+      resetSession();
+      show("setup");
+      renderSetup();
+    });
+    document.addEventListener("visibilitychange", function(){
+      if (document.visibilityState !== "visible") return;
+      if (session.state === "running") {
+        requestWake();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        try { if (window.speechSynthesis) speechSynthesis.resume(); } catch (e) {}
+        tick();
+      }
+    });
+  }
+
+  function renderCapability(){
+    var notes = [];
+    if (!(window.AudioContext || window.webkitAudioContext)) notes.push("Signalton ist in diesem Browser nicht verfügbar.");
+    if (!window.speechSynthesis) notes.push("Sprachansage ist in diesem Browser nicht verfügbar.");
+    $("capNote").hidden = notes.length === 0;
+    $("capNote").textContent = notes.join(" ");
+    $("chimeOn").checked = chimeOn;
+    $("speechOn").checked = speechOn;
+  }
+
+  function registerSW(){
+    if (!("serviceWorker" in navigator)) return;
+    var had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if (!had) { had = true; return; }
+      location.reload();
+    });
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").then(function(reg){
+        reg.update().catch(function(){});
+      }).catch(function(){});
+    });
+  }
+
+  if (window.speechSynthesis) {
+    pickVoice();
+    speechSynthesis.addEventListener("voiceschanged", pickVoice);
+    try { speechSynthesis.getVoices(); } catch (e) {}
+  }
+
+  loadAll();
+  wire();
+  initDrag();
+  renderCapability();
+  renderSetup();
+  registerSW();
+
+  window.__mt = {
+    blocks: function(){ return cloneBlocks(blocks); },
+    setups: function(){ return JSON.parse(JSON.stringify(setups)); },
+    state: function(){ return session.state; },
+    elapsed: function(){ return elapsedMs(); },
+    locate: function(){ return locate(elapsedMs()); },
+    settings: function(){ return {chime: chimeOn, speech: speechOn}; },
+    bells: function(){ return bellCount; },
+    speeches: function(){ return speechCount; },
+    lastSpoken: function(){ return lastSpoken; },
+    wakeSupported: function(){ return !!navigator.wakeLock; },
+    bump: bump,
+    fmt: fmtMs
   };
-  // Für Tests
-  window.__mt = { get state(){return state;}, get phases(){return phases;}, get presets(){return presets;}, get curId(){return curId;}, get bellCount(){return bellCount;}, get sw(){return sw;}, swElapsed:swElapsed, locate:locate, sentenceOfDay:sentenceOfDay, parseMin:parseMin };
-
-  renderPicker();
-  render();
-  swLoop();
-  try{ if (localStorage.getItem(KEY_VIEW) === "stopwatch") setView("stopwatch"); }catch(e){}
-  if (sw.running) __wake();
 })();
 </script>
 </body>
